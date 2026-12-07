@@ -1,0 +1,32 @@
+name: claude-review
+
+# AI review of every PR against REVIEW.md, spec.md and plan.md. Findings inform the code owner; they never approve.
+# If your Claude org uses managed Code Review instead, delete this workflow.
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+  id-token: write
+
+jobs:
+  review:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Run /review ${{ github.event.pull_request.number }} for this repository.
+            Follow REVIEW.md exactly (passes, Important definition, nit cap, do-not-report list, tally line).
+            Post the result as a single PR comment with `gh pr comment`. Never approve, never request changes, never merge.
+          claude_args: >-
+            --max-turns 30
+            --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(git diff:*),Bash(git log:*),Bash(node scripts/check-policy.mjs:*)"

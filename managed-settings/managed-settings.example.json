@@ -1,0 +1,114 @@
+{
+  "$comment": "EXAMPLE org-level managed settings for a regulated organisation. A starting point, not a recommendation. Deployed by admins via MDM or the Claude admin console, never from this repo. See README.md for gotchas.",
+  "requiredMinimumVersion": "2.1.309",
+  "disableBypassPermissionsMode": "disable",
+  "disableAutoMode": "disable",
+  "allowManagedPermissionRulesOnly": true,
+  "allowManagedHooksOnly": true,
+  "allowManagedMcpServersOnly": true,
+  "disableSideloadFlags": true,
+  "strictPluginOnlyCustomization": [
+    "skills",
+    "agents"
+  ],
+  "syncClaudeAiPlugins": false,
+  "permissions": {
+    "deny": [
+      "Read(.env*)",
+      "Read(./secrets/**)",
+      "WebFetch",
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "Bash(git push --force *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh pr review --approve *)"
+    ],
+    "allow": [
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(make build)",
+      "Bash(make test)",
+      "Bash(make lint)",
+      "Bash(node scripts/*)"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "autoAllowBashIfSandboxed": false,
+    "network": {
+      "allowManagedDomainsOnly": true,
+      "allowedDomains": [
+        "github.com",
+        "api.github.com",
+        "registry.npmjs.org",
+        "deploy.example.com",
+        "api.githubcopilot.com",
+        "mcp.atlassian.com",
+        "auth.atlassian.com",
+        "mcp.dev.azure.com",
+        "dev.azure.com",
+        "login.microsoftonline.com",
+        "mcp.context7.com",
+        "mcp.figma.com",
+        "mcp.sentry.dev",
+        "mcp.slack.com"
+      ]
+    },
+    "filesystem": {
+      "allowManagedReadPathsOnly": true
+    },
+    "credentials": {
+      "files": [
+        "~/.ssh",
+        "~/.aws/credentials"
+      ],
+      "envVars": [
+        "GITHUB_TOKEN"
+      ]
+    }
+  },
+  "allowedMcpServers": [
+    {
+      "serverUrl": "https://deploy.example.com/*"
+    },
+    {
+      "serverUrl": "https://api.githubcopilot.com/mcp/*"
+    },
+    {
+      "serverUrl": "https://mcp.atlassian.com/*"
+    },
+    {
+      "serverUrl": "https://mcp.dev.azure.com/*"
+    },
+    {
+      "serverUrl": "https://mcp.context7.com/*"
+    },
+    {
+      "serverUrl": "https://mcp.figma.com/*"
+    },
+    {
+      "serverUrl": "https://mcp.sentry.dev/*"
+    },
+    {
+      "serverUrl": "https://mcp.slack.com/*"
+    }
+  ],
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node /opt/example-corp/claude-hooks/release-gate.mjs",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

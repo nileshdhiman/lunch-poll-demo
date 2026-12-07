@@ -1,0 +1,58 @@
+name: maintain-bands
+
+# Stage 6: deterministic detection, tiered response. Claude only diagnoses (2σ) or proposes via PR/runbook (3σ).
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      fake:
+        description: "Use synthetic data to test the pipeline: none | 2sigma | 3sigma"
+        default: ""
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: read
+
+jobs:
+  ci-failure-rate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Collect and detect
+        id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "${{ github.event.inputs.fake }}" ]; then
+            node ops/collect.example.mjs --fake "${{ github.event.inputs.fake }}" > readings.json
+          else
+            node ops/collect.example.mjs main > readings.json
+          fi
+          node ops/detect.mjs ci_test_failure_rate < readings.json | tee breach.json
+          echo "tier=$(jq -r .tier breach.json)" >> "$GITHUB_OUTPUT"
+          echo "tools=$(jq -r '.allowed_tools | join(",")' breach.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Tier 1 - log only
+        if: steps.detect.outputs.tier == '1sigma'
+        run: echo "::notice::ci_test_failure_rate at 1σ, logged only. $(cat breach.json)"
+
+      - name: Tier 2/3 - Claude diagnoses and writes an incident intent
+        if: steps.detect.outputs.tier == '2sigma' || steps.detect.outputs.tier == '3sigma'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          git config --global user.name "claude-oncall"
+          git config --global user.email "claude-oncall@users.noreply.github.com"
+          # Tools = the tier's allowlist from ops/bands.yaml + what's needed to write and propose the incident intent.
+          claude -p "/incident $(cat breach.json)" --max-turns 50 --output-format json \
+            --allowedTools "${{ steps.detect.outputs.tools }},Write,Edit,Bash(node scripts/new-change.mjs *),Bash(git checkout -b incident/*),Bash(git add changes/*),Bash(git commit *),Bash(git push -u origin incident/*),Bash(gh pr create *)" \
+            > incident.json

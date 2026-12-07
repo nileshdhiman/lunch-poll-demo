@@ -1,0 +1,61 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Node has no extra setup: no dependencies, so no install or cache step.
+
+      - name: SDLC self-checks (hooks, detector, eval cases)
+        run: |
+          node scripts/test-hooks.mjs
+          node --test ops/detect.test.mjs
+          node evals/run.mjs --validate
+
+      - name: Policy check (secrets, PII in logs)
+        run: node scripts/check-policy.mjs --base origin/${{ github.base_ref || 'main' }}
+
+      # Commands come from sdlc.config.json, so this file needs no edits per stack.
+      - name: Install
+        run: node scripts/run-command.mjs install --log out/build.log
+      - name: Build
+        run: node scripts/run-command.mjs build --log out/build.log
+      - name: Lint
+        run: node scripts/run-command.mjs lint --log out/build.log
+      - name: Test
+        run: node scripts/run-command.mjs test --log out/build.log
+      - name: Integration test
+        run: node scripts/run-command.mjs integrationTest --log out/build.log
+
+      # Stage 5 CI/CD play: Claude handles the judgment step (triage), read-only, and reports to the PR.
+      - name: Triage failure with Claude
+        if: failure() && github.event_name == 'pull_request'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ] || [ ! -f out/build.log ]; then echo "No API key or build log; skipping triage."; exit 0; fi
+          npm install -g @anthropic-ai/claude-code
+          claude -p "Read the build log at out/build.log. Identify the most likely cause, say whether it looks flaky or real, and write a three-line summary for the PR thread to triage.md. Do not change any other file." \
+            --allowedTools "Read,Grep,Glob,Write" --max-turns 10 --output-format text
+          if [ -f triage.md ]; then
+            { echo "### CI triage (Claude)"; cat triage.md; } > comment.md
+            gh pr comment ${{ github.event.pull_request.number }} --body-file comment.md
+          fi

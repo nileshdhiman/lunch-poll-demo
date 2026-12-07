@@ -1,0 +1,31 @@
+# Every path has an owner, so required code-owner review covers everything (separation of duties).
+# Filled by /sdlc-setup from sdlc.config.json -> owners. Later rules win.
+
+*                               @nileshdhiman
+
+# Stage 1-2 artifacts: the product owner accepts intents and specs
+/changes/**/intent.md           @nileshdhiman
+/changes/**/spec.md             @nileshdhiman
+
+# Agent configuration and pipelines: platform engineer
+/CLAUDE.md                      @nileshdhiman @nileshdhiman
+/REVIEW.md                      @nileshdhiman
+/sdlc.config.json               @nileshdhiman
+/.claude/                       @nileshdhiman
+/.github/                       @nileshdhiman
+/evals/                         @nileshdhiman
+/scripts/                       @nileshdhiman
+/managed-settings/              @nileshdhiman
+/.mcp.json                      @nileshdhiman
+/mcp/                           @nileshdhiman
+
+# Policy skills: their policy owners
+/.claude/skills/security-policy/    @nileshdhiman
+/.claude/skills/secure-api-review/  @nileshdhiman
+/.claude/skills/compliance-policy/  @nileshdhiman
+/.claude/skills/brand-ux/           @nileshdhiman
+
+# Stage 5-6
+/release/approvals/             @nileshdhiman
+/ops/                           @nileshdhiman
+/lessons.md                     @nileshdhiman

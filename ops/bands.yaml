@@ -1,0 +1,57 @@
+# Stage 6 response tiers. Version-controlled, reviewed like code, owned by the service owner.
+# The detector (ops/detect.mjs) is deterministic: no model decides whether a breach happened.
+# Tiers say what Claude MAY do when the newest reading lands in them.
+
+metrics:
+  ci_test_failure_rate:
+    description: Share of CI runs on main that failed in the last hour
+    source: github-actions          # how the workflow collects readings (see ops/collect.example.mjs)
+    direction: up                   # up = higher is worse; down = lower is worse; both
+    baseline: rolling_30d
+    rules: western_electric
+    owner: "@CHANGE-ME"
+    tiers:
+      1sigma:
+        action: log
+      2sigma:
+        action: diagnose
+        allowed_tools: [Read, Grep, Glob, "Bash(gh run view *)", "Bash(gh run list *)", "Bash(git log *)"]
+      3sigma:
+        action: propose
+        allowed_tools: [Read, Grep, Glob, "Bash(gh run view *)", "Bash(gh run list *)", "Bash(git log *)", "Bash(gh pr create *)"]
+        runbooks: [quarantine-flaky-test, revert-last-merge]
+
+  post_deploy_5xx_rate:
+    description: 5xx responses per 1000 requests in the hour after a deploy
+    source: monitoring
+    direction: up
+    baseline: rolling_30d
+    rules: western_electric
+    owner: "@CHANGE-ME"
+    tiers:
+      1sigma:
+        action: log
+      2sigma:
+        action: diagnose
+        allowed_tools: [Read, Grep, Glob, "Bash(gh run view *)", "Bash(git log *)"]
+      3sigma:
+        action: propose
+        allowed_tools: [Read, Grep, Glob, "Bash(gh run view *)", "Bash(git log *)", "Bash(gh pr create *)", "Bash(gh workflow run rollback.yml *)"]
+        runbooks: [rollback-deploy]
+
+  pr_cycle_time_hours:
+    description: Median hours from PR open to merge, per day
+    source: github-api
+    direction: up
+    baseline: rolling_30d
+    rules: western_electric
+    owner: "@CHANGE-ME"
+    tiers:
+      1sigma:
+        action: log
+      2sigma:
+        action: report              # write a leadership report, no code changes
+        allowed_tools: [Read, Grep, "Bash(gh pr list *)"]
+      3sigma:
+        action: report
+        allowed_tools: [Read, Grep, "Bash(gh pr list *)"]
