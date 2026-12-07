@@ -73,6 +73,23 @@ test('GET / serves the page', async () => {
   });
 });
 
+// R10, R16
+test('the page has the reset confirmation copy, the three states and a visible way to retry', async () => {
+  await withServer({}, async (base) => {
+    const html = await (await fetch(base + '/')).text();
+    assert.match(html, /<button[^>]*>Reset poll<\/button>/);
+    assert.match(html, /<dialog[^>]*id="reset-dialog"/);
+    assert.match(html, /Reset all votes\?/);
+    assert.match(html, /This clears every count and can't be undone\./);
+    assert.match(html, /<button[^>]*value="confirm"[^>]*>Reset votes<\/button>/);
+    assert.match(html, /<button[^>]*value="cancel"[^>]*>Keep votes<\/button>/);
+    assert.match(html, /Loading the options/);
+    assert.match(html, /No lunch options yet/);
+    assert.match(html, /We couldn't reach the poll/);
+    assert.match(html, /<button[^>]*>Try again<\/button>/);
+  });
+});
+
 // R4
 test('GET /api/poll returns options, counts and total', async () => {
   await withServer({}, async (base) => {

@@ -1,12 +1,50 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<title>Lunch poll</title>
-<link rel="stylesheet" href="/style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lunch poll</title>
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<h1>Lunch poll</h1>
-<script src="/app.js"></script>
+  <main>
+    <h1>Where should we eat lunch?</h1>
+    <p class="muted">Pick a place. Everyone sees the votes as they come in.</p>
+
+    <p id="message" class="message" role="status" aria-live="polite"></p>
+
+    <p id="loading" class="state">Loading the options…</p>
+
+    <div id="empty" class="state" hidden>
+      <h2>No lunch options yet</h2>
+      <p>Ask whoever runs the poll to add some, then reload this page.</p>
+    </div>
+
+    <div id="error" class="state state-error" role="alert" hidden>
+      <h2>We couldn't reach the poll</h2>
+      <p>Check your connection and try again.</p>
+      <button id="retry" type="button" class="button">Try again</button>
+    </div>
+
+    <section id="content" aria-labelledby="results-heading" hidden>
+      <h2 id="results-heading" class="visually-hidden">Lunch options and votes</h2>
+      <ul id="options" class="options"></ul>
+      <p id="total" class="total"></p>
+      <button id="reset-open" type="button" class="button button-secondary">Reset poll</button>
+    </section>
+  </main>
+
+  <dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-text">
+    <form method="dialog">
+      <h2 id="reset-title">Reset all votes?</h2>
+      <p id="reset-text">This clears every count and can't be undone.</p>
+      <div class="dialog-actions">
+        <button type="submit" value="cancel" class="button button-secondary" autofocus>Keep votes</button>
+        <button type="submit" value="confirm" class="button button-danger">Reset votes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/app.js"></script>
 </body>
 </html>
