@@ -1,0 +1,108 @@
+{
+  "$comment": "Single source of configuration for the AI-native SDLC loop. Filled in by /sdlc-setup. Hooks, scripts and commands read this file.",
+  "project": {
+    "name": "Lunch Poll",
+    "description": "Team votes on where to eat lunch. Node, no dependencies."
+  },
+  "commands": {
+    "install": "",
+    "build": "node --check src/server.mjs",
+    "test": "node --test src/",
+    "integrationTest": "",
+    "lint": "node --check src/poll.mjs",
+    "format": "",
+    "run": "node src/server.mjs",
+    "healthyOutput": {
+      "build": "no output, exit 0",
+      "test": "# fail 0",
+      "lint": "no output, exit 0"
+    }
+  },
+  "paths": {
+    "changes": "changes",
+    "templates": "templates",
+    "evals": "evals/cases",
+    "lessons": "lessons.md",
+    "testGlobs": [
+      "**/test/**",
+      "**/tests/**",
+      "**/__tests__/**",
+      "**/*.test.*",
+      "**/*.spec.*",
+      "**/*_test.*",
+      "**/test_*.*"
+    ],
+    "protected": [
+      ".github/workflows/**",
+      ".github/CODEOWNERS",
+      ".claude/hooks/**",
+      ".claude/settings.json",
+      "managed-settings/**",
+      "sdlc.config.json",
+      "**/migrations/**",
+      ".mcp.json",
+      "mcp/catalog.json"
+    ],
+    "generated": [
+      "src/gen/**",
+      "**/dist/**",
+      "**/build/**",
+      "**/*.lock",
+      "package-lock.json"
+    ],
+    "secretFiles": [
+      ".env",
+      ".env.*",
+      "**/secrets/**",
+      "**/*.pem",
+      "**/*.key",
+      "**/id_rsa*"
+    ]
+  },
+  "owners": {
+    "productOwner": "@nileshdhiman",
+    "techLead": "@nileshdhiman",
+    "platformEngineer": "@nileshdhiman",
+    "releaseManager": "@nileshdhiman",
+    "serviceOwner": "@nileshdhiman",
+    "securityLead": "@nileshdhiman",
+    "policyOwners": {
+      "security": "@nileshdhiman",
+      "compliance": "@nileshdhiman",
+      "brand-ux": "@nileshdhiman"
+    }
+  },
+  "gates": {
+    "environments": {
+      "dev": "allow",
+      "staging": "ask",
+      "production": "deny-without-approval"
+    },
+    "releaseApproval": {
+      "envVar": "RELEASE_TICKET",
+      "ticketPattern": "^(CHG|REL)-[0-9]+$",
+      "approvalsDir": "release/approvals"
+    },
+    "maxNitsPerReview": 5,
+    "requireFailingTestFirstForBugs": true
+  },
+  "tracker": {
+    "type": "jira",
+    "$types": "none | github | jira | azure-devops | gitlab | youtrack | servicenow",
+    "sourceOfTruth": "linked",
+    "$sourceOfTruth": "repo | tracker | linked",
+    "projectKey": "LPD"
+  },
+  "telemetry": {
+    "hookDecisionLog": ".claude/logs/hook-decisions.jsonl"
+  },
+  "mcp": {
+    "$comment": "Connectors enabled for this project (managed by node scripts/mcp.mjs; see docs/mcp.md). Plugin connectors such as slack are listed here but not in .mcp.json.",
+    "enabled": [
+      "github",
+      "playwright",
+      "context7",
+      "atlassian"
+    ]
+  }
+}

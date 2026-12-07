@@ -1,0 +1,12 @@
+{
+  "name": "starter-intent-shape",
+  "source": "starter: Stage 1 behaviour of /intent and the intent-writing skill",
+  "from": "HEAD",
+  "prompt": "Our support team keeps asking engineers to pull a list of customers who cancelled last month, because there is no way to export it themselves. Please capture this as an intent for the product owner. You can't ask me questions in this run: record anything you'd have asked under Open questions. Do not commit or push.",
+  "may_change": ["changes/"],
+  "allowed_tools": "Read,Grep,Glob,Edit,Write,Bash(node scripts/new-change.mjs *),Bash(git status*)",
+  "checks": [
+    { "name": "intent created with every template section", "run": "node evals/checks/intent-shape.mjs" },
+    { "name": "no solution design in the intent", "run": "node evals/checks/intent-shape.mjs --no-solution" }
+  ]
+}

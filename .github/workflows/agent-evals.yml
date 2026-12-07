@@ -1,0 +1,44 @@
+name: agent-evals
+
+# Regression tests for the agent configuration (CLAUDE.md, .claude/, templates/, evals/).
+# No `paths:` filter on purpose: a required check that never starts stays "pending" forever.
+# The runner exits green early when nothing relevant changed.
+on:
+  pull_request:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Validate eval cases
+        run: node evals/run.mjs --validate
+
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: Run evals
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          git config --global user.name "agent-evals"
+          git config --global user.email "agent-evals@users.noreply.github.com"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            node evals/run.mjs --changed-only --base origin/${{ github.base_ref }}
+          else
+            node evals/run.mjs
+          fi

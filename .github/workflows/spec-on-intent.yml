@@ -1,0 +1,67 @@
+name: spec-on-intent
+
+# Stage 2 automation: when an intent.md is merged to main (= accepted by the product owner),
+# run /spec headlessly and open the spec as a PR. A human still accepts the spec.
+on:
+  push:
+    branches: [main]
+    paths: ["changes/**/intent.md"]
+  workflow_dispatch:
+    inputs:
+      change_id:
+        description: Change id to (re)generate the spec for
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  spec:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Find newly accepted intents without a spec
+        id: find
+        run: |
+          if [ -n "${{ github.event.inputs.change_id }}" ]; then
+            ids="${{ github.event.inputs.change_id }}"
+          else
+            ids=$(git diff --name-only ${{ github.event.before }} ${{ github.sha }} -- 'changes/*/intent.md' \
+              | grep -v '/_' | xargs -r -n1 dirname | xargs -r -n1 basename | sort -u)
+          fi
+          todo=""
+          for id in $ids; do
+            f="changes/$id/intent.md"
+            [ -f "$f" ] || continue
+            [ -f "changes/$id/spec.md" ] && continue
+            grep -qiE '^Status:\s*(rejected|superseded|dismissed)' "$f" && continue
+            todo="$todo $id"
+          done
+          echo "ids=$todo" >> "$GITHUB_OUTPUT"
+          echo "Specs to generate:${todo:- none}"
+
+      - name: Generate specs with Claude
+        if: steps.find.outputs.ids != ''
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          git config --global user.name "claude-spec-bot"
+          git config --global user.email "claude-spec-bot@users.noreply.github.com"
+          for id in ${{ steps.find.outputs.ids }}; do
+            git switch main
+            # Merged to main = accepted by the product owner. Record it in the artifact.
+            sed -i -E 's/^Status:\s*draft/Status: accepted/' "changes/$id/intent.md"
+            claude -p "/spec $id" --max-turns 60 --output-format json \
+              --allowedTools "Read,Grep,Glob,Write,Edit,Task,Bash(node scripts/*),Bash(git switch *),Bash(git checkout -b *),Bash(git add *),Bash(git commit *),Bash(git push -u origin spec/*),Bash(gh pr create *)" \
+              > "spec-$id.json" || echo "::warning::/spec failed for $id"
+          done

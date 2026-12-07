@@ -1,0 +1,131 @@
+{
+  "$comment": "Connector catalog for the AI-native SDLC starter. Enable connectors with: node scripts/mcp.mjs enable <name...>. Secrets are ${ENV_VAR} references only. Verified against vendor docs 2026-12-06; re-check URLs and tool names when you upgrade.",
+  "connectors": {
+    "github": {
+      "title": "GitHub",
+      "stages": [1, 3, 4, 5, 6],
+      "tracker": "github",
+      "default": true,
+      "install": "mcp",
+      "auth": "Personal access token in GITHUB_PAT (fine-grained, repo-scoped). OAuth also works where your client supports it.",
+      "env": { "GITHUB_PAT": "required" },
+      "config": {
+        "type": "http",
+        "url": "https://api.githubcopilot.com/mcp/",
+        "headers": {
+          "Authorization": "Bearer ${GITHUB_PAT}",
+          "X-MCP-Toolsets": "repos,issues,pull_requests,actions"
+        }
+      },
+      "domains": ["api.githubcopilot.com", "github.com", "api.github.com"],
+      "docs": "mcp/github.md",
+      "guard": "on"
+    },
+    "atlassian": {
+      "title": "Jira + Confluence (Atlassian Rovo MCP)",
+      "stages": [1, 2, 6],
+      "tracker": "jira",
+      "default": false,
+      "install": "mcp",
+      "auth": "OAuth 2.1: run /mcp in Claude Code, pick atlassian, Authenticate. API token for headless use.",
+      "env": {},
+      "config": { "type": "http", "url": "https://mcp.atlassian.com/v2/mcp" },
+      "domains": ["mcp.atlassian.com", "*.atlassian.net", "auth.atlassian.com"],
+      "docs": "mcp/atlassian.md",
+      "guard": "on"
+    },
+    "azure-devops": {
+      "title": "Azure DevOps (Boards, Repos, Pipelines, Wiki)",
+      "stages": [1, 3, 4, 5, 6],
+      "tracker": "azure-devops",
+      "default": false,
+      "install": "mcp",
+      "auth": "Remote: Microsoft Entra ID OAuth via /mcp. Local variant: az login (Azure CLI).",
+      "env": { "ADO_ORG": "required" },
+      "config": { "type": "http", "url": "https://mcp.dev.azure.com/${ADO_ORG}" },
+      "variants": {
+        "local": {
+          "command": "node",
+          "args": ["mcp/run-npx.mjs", "-y", "@azure-devops/mcp", "${ADO_ORG}", "-a", "azcli", "-d", "core", "work", "work-items", "repositories", "wiki", "pipelines"]
+        }
+      },
+      "domains": ["mcp.dev.azure.com", "dev.azure.com", "login.microsoftonline.com"],
+      "docs": "mcp/azure-devops.md",
+      "guard": "on"
+    },
+    "playwright": {
+      "title": "Playwright (browser automation)",
+      "stages": [4],
+      "tracker": null,
+      "default": true,
+      "install": "mcp",
+      "auth": "None. Needs Node.js 20 or newer.",
+      "env": {},
+      "config": { "command": "node", "args": ["mcp/run-npx.mjs", "@playwright/mcp@latest"] },
+      "domains": ["registry.npmjs.org", "localhost"],
+      "docs": "mcp/playwright.md",
+      "guard": "off"
+    },
+    "context7": {
+      "title": "Context7 (current library documentation)",
+      "stages": [3],
+      "tracker": null,
+      "default": true,
+      "install": "mcp",
+      "auth": "Works without a key at low rate limits. Optional CONTEXT7_API_KEY for higher limits.",
+      "env": { "CONTEXT7_API_KEY": "optional" },
+      "config": {
+        "type": "http",
+        "url": "https://mcp.context7.com/mcp",
+        "headers": { "CONTEXT7_API_KEY": "${CONTEXT7_API_KEY:-}" }
+      },
+      "variants": {
+        "local": { "command": "node", "args": ["mcp/run-npx.mjs", "-y", "@upstash/context7-mcp"] }
+      },
+      "domains": ["mcp.context7.com", "context7.com"],
+      "docs": "mcp/context7.md",
+      "guard": "off"
+    },
+    "figma": {
+      "title": "Figma (designs and Dev Mode)",
+      "stages": [2, 3],
+      "tracker": null,
+      "default": false,
+      "install": "mcp",
+      "plugin": "claude plugin install figma@claude-plugins-official",
+      "auth": "OAuth: run /mcp, pick figma, Authenticate, Allow Access.",
+      "env": {},
+      "config": { "type": "http", "url": "https://mcp.figma.com/mcp" },
+      "domains": ["mcp.figma.com", "figma.com", "www.figma.com"],
+      "docs": "mcp/figma.md",
+      "guard": "on"
+    },
+    "sentry": {
+      "title": "Sentry (errors and alerts)",
+      "stages": [6],
+      "tracker": null,
+      "default": false,
+      "install": "mcp",
+      "auth": "OAuth: run /mcp, pick sentry, Authenticate.",
+      "env": {},
+      "config": { "type": "http", "url": "https://mcp.sentry.dev/mcp" },
+      "domains": ["mcp.sentry.dev", "sentry.io"],
+      "docs": "mcp/sentry.md",
+      "guard": "on"
+    },
+    "slack": {
+      "title": "Slack (incident channel, release notices)",
+      "stages": [5, 6],
+      "tracker": null,
+      "default": false,
+      "install": "plugin",
+      "plugin": "/plugin install slack",
+      "auth": "OAuth on first use. A Slack workspace admin must approve the MCP integration.",
+      "env": {},
+      "config": null,
+      "domains": ["mcp.slack.com", "slack.com"],
+      "docs": "mcp/slack.md",
+      "guard": "on"
+    }
+  }
+}

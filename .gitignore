@@ -1,0 +1,6 @@
+
+# AI-native SDLC
+.claude/logs/
+.claude/state/
+.claude/settings.local.json
+evals/.runs/

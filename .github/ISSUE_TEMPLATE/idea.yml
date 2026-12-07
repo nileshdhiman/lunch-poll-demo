@@ -1,0 +1,26 @@
+name: Idea / problem (becomes an intent)
+description: Describe a problem or idea in your own words. Someone will run /intent with you to turn it into changes/<id>/intent.md.
+labels: ["intent"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What can't you do today, or what's going wrong?
+      description: Who notices, how often, what does it cost?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would better look like?
+      description: How would we know it worked?
+    validations:
+      required: true
+  - type: textarea
+    id: who
+    attributes:
+      label: Who and what is affected?
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints, deadlines, out of scope
