@@ -2,7 +2,7 @@
 
 Change id: 2026-12-06-team-lunch-poll
 Spec: spec.md (ca76635, merged to main via PR #2)
-Status: accepted         <!-- draft | accepted | implemented -->
+Status: implemented      <!-- draft | accepted | implemented -->
 Engineer: @nileshdhiman
 
 ## Context

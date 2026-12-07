@@ -14,10 +14,10 @@
     totalSoFar: { one: '{n} vote so far', other: '{n} votes so far' },
   };
 
-  const locale = undefined; // use the browser's locale
-  const numberFormat = new Intl.NumberFormat(locale);
-  const percentFormat = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
-  const plurals = new Intl.PluralRules(locale);
+  // No locale argument: use the browser's locale.
+  const numberFormat = new Intl.NumberFormat();
+  const percentFormat = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 0 });
+  const plurals = new Intl.PluralRules();
 
   const fill = (template, values) => template.replace(/\{(\w+)\}/g, (_, key) => String(values[key]));
   const plural = (forms, n) => fill(forms[plurals.select(n) === 'one' ? 'one' : 'other'], { n: numberFormat.format(n) });
@@ -140,20 +140,17 @@
     for (const row of rows.values()) row.button.disabled = true;
     ui.resetOpen.disabled = true;
     delete ui.message.dataset.kind;
+    let ok = false;
+    let body = null;
     try {
-      const { ok, body } = await request(path, init);
-      if (ok) {
-        busy = false;
-        render(body);
-        say(doneText);
-      } else {
-        busy = false;
-        say(body?.error?.message || failText, true);
-        await refresh();
-      }
-    } catch {
-      busy = false;
-      say(failText, true);
+      ({ ok, body } = await request(path, init));
+    } catch { /* network failure: handled as a failed request below */ }
+    busy = false;
+    if (ok) {
+      render(body);
+      say(doneText);
+    } else {
+      say(body?.error?.message || failText, true);
       await refresh();
     }
   }
