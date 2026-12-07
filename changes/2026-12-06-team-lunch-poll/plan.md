@@ -81,7 +81,7 @@ Spec acceptance criteria AC1–AC16 map onto the rows above; AC12 is the explici
 
 Commands to run before "done" (from `sdlc.config.json`):
 - `node --check src/server.mjs`
-- `node --test src/` (summary must show `# fail 0`)
+- `node --test src/*.test.js` (summary must show `# fail 0`; see departure 6)
 - `node --check src/poll.mjs`
 - `node scripts/check-policy.mjs`
 - `node scripts/doctor.mjs`
@@ -96,6 +96,7 @@ Start the server with `node src/server.mjs`, open `http://127.0.0.1:3000`, vote,
 3. **Browser checks use Chrome over the DevTools Protocol, not the Playwright connector.** The Playwright tools were not available in this session. `evidence/browser-checks.mjs` does the planned work: screenshots at 320px, 640px (the same layout as 200% zoom) and 1280px, a keyboard-only walkthrough, the reset dialog paths (Keep votes, Escape, Reset votes), the loading, empty and error states, the two-tab live update (R3) and the contrast ratios of the local tokens. Its output is in `evidence/browser-checks.txt`.
 4. **Extra tests beyond the Proof table:** the page copy and states test, the `HOST`/`PORT` default-binding test, the rate-limit window expiry test, the chunked-body 413 test and `loadOptionsFile` tests.
 5. **R7 "no file created"** is checked by comparing directory listings of `src/` and the repo root before and after voting and resetting, instead of a temp directory.
+6. **The test command changed from `node --test src/` to `node --test src/*.test.js`** in `sdlc.config.json` (protected file, changed with the owner's approval) and in the `CLAUDE.md` Commands line. On Node 22 and later, `node --test src/` treats `src/` as a module path and fails ("Cannot find module"), so it can never show `# fail 0` on current Node. The form with `src/*.test.js` works on Node 20 (the shell expands it on Linux CI) and on Node 24 (Node expands it itself). Same 32 tests, no test skipped or weakened.
 
 <!-- Engineer acceptance:
 Accepted by: @nileshdhiman   Date: 2026-12-06

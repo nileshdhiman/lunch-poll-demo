@@ -7,7 +7,7 @@
   "commands": {
     "install": "",
     "build": "node --check src/server.mjs",
-    "test": "node --test src/",
+    "test": "node --test src/*.test.js",
     "integrationTest": "",
     "lint": "node --check src/poll.mjs",
     "format": "",

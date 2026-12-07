@@ -7,7 +7,7 @@ Lunch Poll: a small web app where a team votes on where to eat lunch. Plain Node
 Exact commands live in `sdlc.config.json` → `commands`. Summary:
 - Install: none (no dependencies)
 - Build: `node --check src/server.mjs` — no output, exit 0
-- Test: `node --test src/` — all green, summary shows `# fail 0` (bare `node --test` also picks up `scripts/test-lock.mjs`, which is not a test)
+- Test: `node --test src/*.test.js` — all green, summary shows `# fail 0` (not `node --test src/`, which fails on Node 22+; bare `node --test` also picks up `scripts/test-lock.mjs`, which is not a test)
 - Lint: `node --check src/poll.mjs` — no output, exit 0 (syntax check only; no linter without dependencies)
 - Run: `node src/server.mjs`
 
