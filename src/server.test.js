@@ -241,6 +241,18 @@ test('static files come from a fixed allow-list', async () => {
   });
 });
 
+// R11 (plan departure): browsers always ask for /favicon.ico. Answer with an empty 204 so there is no 404 in the
+// console. This serves no file, so the fixed allow-list still holds.
+test('GET /favicon.ico answers 204 with no body, and other methods get 405', async () => {
+  await withServer({}, async (base) => {
+    const res = await fetch(base + '/favicon.ico');
+    assert.equal(res.status, 204);
+    assert.equal(await res.text(), '');
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal((await fetch(base + '/favicon.ico', { method: 'POST' })).status, 405);
+  });
+});
+
 // R12
 test('security headers are on every response', async () => {
   await withServer({ rateLimit: { max: 1, windowMs: 60_000 } }, async (base) => {

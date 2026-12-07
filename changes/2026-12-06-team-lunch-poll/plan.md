@@ -22,6 +22,7 @@ Decisions settled in planning: the page polls every 3 seconds (no server-sent ev
 | `src/poll.test.js` | add: unit tests for the poll module | R2, R4, R7, R14, R15 |
 | `src/server.test.js` | add: server tests on a random port using `node:test` and global `fetch` | R2, R4–R8, R11–R13, R15 |
 | `changes/2026-12-06-team-lunch-poll/plan.md` | add: this plan | — |
+| `changes/2026-12-06-team-lunch-poll/evidence/` | add (departure 3): screenshots, `browser-checks.mjs` and its literal output `browser-checks.txt` | R3, R9, R10, R16 |
 
 No existing file is modified. `sdlc.config.json` already points build at `src/server.mjs` and lint at `src/poll.mjs`, so both must exist.
 
@@ -90,7 +91,11 @@ Commands to run before "done" (from `sdlc.config.json`):
 Start the server with `node src/server.mjs`, open `http://127.0.0.1:3000`, vote, watch the total change in a second tab within 5 seconds, then reset through the confirm dialog. Then stop and restart the server and confirm all counts are zero.
 
 ## Departures from this plan
-- (none)
+1. **`GET /favicon.ico` returns an empty 204** (`src/server.mjs`, test in `src/server.test.js`). Not in the plan. Browsers always ask for it and a 404 showed up as a console error. It serves no file, so the fixed allow-list in R11 still holds.
+2. **`OPTIONS_FILE` environment variable** overrides the options file path (`src/server.mjs`). Not in the plan. The startup tests need a broken file without touching the real `src/options.json`. The default is unchanged.
+3. **Browser checks use Chrome over the DevTools Protocol, not the Playwright connector.** The Playwright tools were not available in this session. `evidence/browser-checks.mjs` does the planned work: screenshots at 320px, 640px (the same layout as 200% zoom) and 1280px, a keyboard-only walkthrough, the reset dialog paths (Keep votes, Escape, Reset votes), the loading, empty and error states, the two-tab live update (R3) and the contrast ratios of the local tokens. Its output is in `evidence/browser-checks.txt`.
+4. **Extra tests beyond the Proof table:** the page copy and states test, the `HOST`/`PORT` default-binding test, the rate-limit window expiry test, the chunked-body 413 test and `loadOptionsFile` tests.
+5. **R7 "no file created"** is checked by comparing directory listings of `src/` and the repo root before and after voting and resetting, instead of a temp directory.
 
 <!-- Engineer acceptance:
 Accepted by: @nileshdhiman   Date: 2026-12-06

@@ -126,6 +126,8 @@ export function createApp({ options, rateLimit = DEFAULT_RATE_LIMIT, now = Date.
     ['/api/poll/reset', { POST: handleReset, name: '/api/poll/reset', limited: true }],
   ]);
   for (const route of PAGE_FILES.keys()) routes.set(route, { GET: handlePage, name: route });
+  // Browsers always ask for this. An empty 204 avoids a 404 in the console and serves no file (R11).
+  routes.set('/favicon.ico', { GET: (ctx) => send(ctx, 204, 'image/x-icon', ''), name: '/favicon.ico' });
 
   function handlePage(ctx, route) {
     const page = pages.get(route);
