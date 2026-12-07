@@ -38,7 +38,11 @@ It is a new app in `src/`, plain Node with no dependencies, with state in memory
 - **R12** — Responses carry `Content-Type`, `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'self'`.
 - **R13** — The vote endpoint limits the total rate of vote requests across all clients, counted in memory only (not logged, not persisted), and answers 429 with a JSON error when the limit is exceeded. The limit is global because no per-client key can be chosen until C2 is resolved. The number is set in `plan.md`.
 
-Provisional: who edits options and the poll lifecycle are open questions (O2, O3). No requirement is written for them, to avoid inventing a product decision. Build cannot start until they are settled or explicitly deferred.
+- **R14** — The options come from a fixed config file read once at startup. No endpoint or page control adds, edits or removes an option. If the file is missing or invalid, the server refuses to start with a clear message on the console.
+- **R15** — `POST /api/poll/reset` sets every vote count to zero and returns the updated results. It is deliberately unauthenticated (C1, O3), and the justification is recorded in this spec. It is covered by R5 (input rules), R6, R12 and the rate limit in R13, and it is recorded as a poll-level event "poll reset" with a timestamp and correlation id, never a voter (R8).
+- **R16** — The page has a "Reset poll" button that asks for confirmation first, with the text "Reset all votes? This clears every count and can't be undone." and buttons "Reset votes" and "Keep votes" (`brand-ux` rule 3). Nothing is reset if the visitor chooses "Keep votes" or dismisses the dialog.
+
+Build can start once this spec is accepted: all areas of concern (C1–C5) and open questions (O1–O6) are resolved.
 
 ## Non-functional requirements
 - Performance: handles a team of under 10 voting within the same minute; a vote and a results read each answer in under 100 ms on a laptop.
@@ -51,12 +55,13 @@ Provisional: who edits options and the poll lifecycle are open questions (O2, O3
 ### Approach
 Greenfield, so these are new files that match `CLAUDE.md` Architecture:
 - `src/poll.mjs`: pure poll state with no I/O. Creates the poll, lists results, records one vote, validates `optionId`. Easy to unit test and the target of the lint command.
-- `src/server.mjs`: `node:http` server. Routes `GET /`, `GET /api/poll`, `POST /api/votes`, plus the two static assets. Handles body size limit, content-type check, JSON errors, correlation ids, security headers and the rate limit.
+- `src/server.mjs`: `node:http` server. Reads the options file once at startup (R14). Routes `GET /`, `GET /api/poll`, `POST /api/votes`, `POST /api/poll/reset`, plus the two static assets. Handles body size limit, content-type check, JSON errors, correlation ids, security headers and the rate limit.
 - `src/public/index.html`, `src/public/app.js`, `src/public/style.css`: the page. The script refreshes results often enough to meet R3. Polling or server-sent events is a choice for `plan.md`.
 - `src/poll.test.js`, `src/server.test.js`: `node:test` and `node:assert`, beside the code.
 
 API contract (unauthenticated pending C1; unversioned, and a breaking change would get a new path):
 - `GET /api/poll` → `200 {"options":[{"id","label","votes"}],"total":n}`
+- `POST /api/poll/reset` (no body) → `200` same shape, all counts zero; `405`, `429` as below.
 - `POST /api/votes` `{"optionId"}` → `200` same shape as above; `400` bad body or unknown option; `413` too large; `415` wrong content type; `429` rate limited.
 No path or query parameter carries a resource id other than the body's `optionId`, which is checked against the in-memory option list (allow-list).
 
@@ -67,7 +72,7 @@ One screen. A heading, a list of options each with a vote button and a count, an
 None. Single in-memory object, discarded on restart (R7).
 
 ### Rollout
-Run locally with `node src/server.mjs`. No feature flag, since it is a new app. Rollback is stopping the process. Hosting is not decided (O5).
+Run locally with `node src/server.mjs`. No feature flag, since it is a new app. Rollback is stopping the process. Hosting is local or office use by default (O5, C5).
 
 ## Acceptance criteria
 - [ ] AC1 (covers R1, R4) — Given the server is running, when a visitor opens `/`, then they see every option with its current count and a total.
@@ -82,17 +87,23 @@ Run locally with `node src/server.mjs`. No feature flag, since it is a new app. 
 - [ ] AC10 (covers R13) — Given more vote requests than the limit within the window, when the next vote is posted, then the status is 429 with a JSON error.
 - [ ] AC11 (covers R5, R6) — Given an unknown route and a wrong method on `/api/votes`, then the statuses are 404 and 405 with JSON errors, and no CORS headers are present.
 - [ ] AC12 (covers C1) — Given the C1 decision that the poll endpoints are unauthenticated, when a request arrives with no credentials, then it is served normally. A test records this decision explicitly so it is not an accident.
+- [ ] AC13 (covers R14) — Given a valid options file, when the server starts, then those options appear on the page and in `GET /api/poll`. Given a missing or invalid file, then the server exits with a clear message and does not listen.
+- [ ] AC14 (covers R14) — Given any request to add, edit or remove an option, then it is rejected with 404 or 405 and the options are unchanged.
+- [ ] AC15 (covers R15, R16) — Given votes exist, when the visitor presses "Reset poll" and chooses "Reset votes", then every count is zero and a "poll reset" event is logged with no voter. When they choose "Keep votes" or dismiss the dialog, then no count changes.
+- [ ] AC16 (covers R15) — Given a `POST /api/poll/reset` with no credentials, then it succeeds, and given a wrong method, a bad body or the rate limit exceeded, then it returns a JSON error and changes nothing.
 
 ## Out of scope
-Accounts and sign-in, saved history of past votes, restaurant search, menus and ordering, dietary filters (all from the intent). Also not in this spec: a persistent database, notifications, and multiple simultaneous polls.
+Accounts and sign-in, saved history of past votes, restaurant search, menus and ordering, dietary filters (all from the intent). Also not in this spec: a persistent database, notifications, multiple simultaneous polls, adding options from the page, a turnout measure, and any control on who may reset the poll.
 
 ## Open questions
 - **O1** — RESOLVED by C2: repeat votes are allowed and a vote cannot be changed, because the app has no way to tell voters apart.
-- **O2** — Who sets the list of lunch options: anyone on the team, or one person? With no sign-in, can the list be edited at all, and how is it seeded at first start?
-- **O3** — When does a poll start and end (daily, per lunch, manual reset), and who may reset it?
-- **O4** — What number counts as "most of the team votes", and where does the team size come from? Without sign-in there is no way to count turnout against a team size. With C2 option (a) only the total number of votes is available. No requirement covers the success signal until this is answered.
-- **O5** — Where will this run, and who can reach it? Per C5 the default is local or office use. Any other host needs compliance sign-off and a fresh look at C1 first.
-- **O6** — Should the page show who voted? This spec assumes no, because of C2 and `CLAUDE.md`. Confirm.
+All questions are resolved (2026-12-06, decisions by `@nileshdhiman`). Remaining detail for `plan.md`: the real starting options, the options file name (probably `src/options.json`), and the rate-limit number.
+- **O1** — RESOLVED by C2: see R2.
+- **O2** — RESOLVED: the options come from a fixed list in a config file that the owner edits, followed by a restart. Nobody can add options from the page (R14).
+- **O3** — RESOLVED: a poll starts when the server starts. Anyone can reset it with a confirmed "Reset poll" button, and the endpoint is deliberately unauthenticated, consistent with C1 (R15, R16).
+- **O4** — RESOLVED: the app shows the total number of votes and builds no turnout measure. The success signal is that the team can see the total and judges by eye whether most of them have voted (R4).
+- **O5** — RESOLVED by C5: local or office use by default. Any other host needs compliance sign-off and a fresh look at C1 first.
+- **O6** — RESOLVED: the page does not show who voted. The app does not know who voted (C2).
 
 <!-- Product owner decision:
 Decision: accepted | rejected
