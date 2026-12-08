@@ -29,8 +29,10 @@ PASS  R10 loading state shows its copy
 PASS  R10 empty state shows its copy
       saved 11-state-error.png
 PASS  R10 error state says what happened and offers Try again
-      second tab saw the vote after 2992 ms
-PASS  R3 a vote appears in another open tab within 5 seconds (2992 ms)
+      saved 13-long-labels-320.png
+PASS  R9 long option names do not cause sideways scroll at 320px (page 320px wide, screen 320px)
+      second tab saw the vote after 2972 ms
+PASS  R3 a vote appears in another open tab within 5 seconds (2972 ms)
       saved 12-second-tab-sees-vote.png
 PASS  page had no console errors, CSP violations or exceptions
 PASS  R9 contrast text on background >= 4.5:1 (16.58:1)
@@ -43,4 +45,4 @@ PASS  R9 contrast button text on danger >= 4.5:1 (7.26:1)
 PASS  R9 contrast border on background (UI component) >= 3:1 (3.08:1)
 PASS  R9 contrast focus outline on background (UI component) >= 3:1 (21.00:1)
 
-28/28 browser checks passed
+29/29 browser checks passed

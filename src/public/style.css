@@ -65,7 +65,8 @@ h2 { font-size: 1.25rem; margin: 0 0 var(--space-2); }
 .state p:last-child { margin-bottom: 0; }
 .state-error { border-color: var(--color-danger); }
 
-.options { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: var(--space-3); }
+/* minmax(0, 1fr) lets the column shrink below its content, so a long option name wraps instead of widening the page. */
+.options { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 
 .option {
   padding: var(--space-3);
@@ -102,6 +103,7 @@ progress {
   color: var(--color-accent-text);
   font: inherit;
   font-weight: 600;
+  overflow-wrap: anywhere; /* "Vote for <long name>" must wrap too */
   cursor: pointer;
 }
 .button:disabled { opacity: 0.6; cursor: progress; }
