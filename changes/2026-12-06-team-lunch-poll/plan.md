@@ -97,6 +97,7 @@ Start the server with `node src/server.mjs`, open `http://127.0.0.1:3000`, vote,
 4. **Extra tests beyond the Proof table:** the page copy and states test, the `HOST`/`PORT` default-binding test, the rate-limit window expiry test, the chunked-body 413 test and `loadOptionsFile` tests.
 5. **R7 "no file created"** is checked by comparing directory listings of `src/` and the repo root before and after voting and resetting, instead of a temp directory.
 6. **The test command changed from `node --test src/` to `node --test src/*.test.js`** in `sdlc.config.json` (protected file, changed with the owner's approval) and in the `CLAUDE.md` Commands line. On Node 22 and later, `node --test src/` treats `src/` as a module path and fails ("Cannot find module"), so it can never show `# fail 0` on current Node. The form with `src/*.test.js` works on Node 20 (the shell expands it on Linux CI) and on Node 24 (Node expands it itself). Same 32 tests, no test skipped or weakened.
+7. **Post-merge fix: long option names (R9).** A Playwright UI run after PR #3 merged found that a 60-character option name with no spaces made the page 733px wide on a 320px screen. A failing check was added to `evidence/browser-checks.mjs` first, then `src/public/style.css` was fixed (`grid-template-columns: minmax(0, 1fr)` on the options list and `overflow-wrap: anywhere` on buttons). Screenshot: `evidence/13-long-labels-320.png`. The browser script now has 29 checks.
 
 <!-- Engineer acceptance:
 Accepted by: @nileshdhiman   Date: 2026-12-06
