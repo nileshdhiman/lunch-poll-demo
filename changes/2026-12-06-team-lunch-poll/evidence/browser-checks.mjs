@@ -237,6 +237,18 @@ try {
     check('R10 error state says what happened and offers Try again', (await page.eval(`document.getElementById('error').textContent`)).includes("couldn't reach the poll") && (await page.eval(`!!document.getElementById('retry')`)));
   });
   problems.length = problemsBeforeInjectedFailure; // the network failure above was injected on purpose
+
+  // 8b. Bug found by the Playwright UI suite: the longest option name the options file allows (60 characters, no spaces)
+  // made the page scroll sideways at 320px. Labels come from options.json, so the answer is faked here.
+  await page.viewport(320, 900);
+  const longLabels = { options: [{ id: 'opt-1', label: 'A'.repeat(60), votes: 12 }, { id: 'opt-2', label: 'Thai Palace and Noodle House on the corner of Main Street', votes: 3 }], total: 15 };
+  await withPollOverride((p) => page.send('Fetch.fulfillRequest', { requestId: p.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }], body: Buffer.from(JSON.stringify(longLabels)).toString('base64') }), async () => {
+    await page.goto(base + '/');
+    await page.waitFor(`!document.getElementById('content').hidden`);
+    await page.shot('13-long-labels-320.png');
+    const width = await page.eval(`JSON.stringify([document.documentElement.scrollWidth, document.documentElement.clientWidth])`);
+    check('R9 long option names do not cause sideways scroll at 320px', await page.eval(`document.documentElement.scrollWidth <= document.documentElement.clientWidth`), `page ${JSON.parse(width)[0]}px wide, screen ${JSON.parse(width)[1]}px`);
+  });
   await page.eval(`1`);
 
   // 9. R3: a vote in one tab shows in another within 5 seconds
